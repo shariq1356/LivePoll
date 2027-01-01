@@ -1,4 +1,5 @@
 const { Poll, Vote } = require('../models/Poll');
+const { isOptionIndex } = require('../utils/vote-option.cjs');
 
 const vote = async (req, res) => {
   try {
@@ -12,7 +13,7 @@ const vote = async (req, res) => {
       return res.status(400).json({ error: 'Browser fingerprint required' });
     }
 
-    if (!Number.isInteger(optionIndex) || optionIndex < 0) {
+    if (!isOptionIndex(optionIndex)) {
       return res.status(400).json({ error: 'Invalid option index' });
     }
 
