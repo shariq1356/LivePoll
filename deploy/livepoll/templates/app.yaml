@@ -85,7 +85,7 @@ spec:
             - name: MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: {{ $.Values.mongo.secretName }}
+                  name: {{ default $.Values.mongo.secretName $.Values.api.mongoSecretName }}
                   key: MONGODB_URI
           {{- end }}
           readinessProbe:
