@@ -6,6 +6,9 @@ spec:
   params:
     - name: revision
       type: string
+    - name: commit-sha
+      type: string
+      default: ""
 
   workspaces:
     - name: source
@@ -17,6 +20,8 @@ spec:
       env:
         - name: GIT_REVISION
           value: $(params.revision)
+        - name: GIT_COMMIT
+          value: $(params.commit-sha)
       script: |
         #!/bin/sh
         set -eu
@@ -25,6 +30,13 @@ spec:
         test "$GIT_REVISION" = main || { echo "Publishing runs must use main"; exit 1; }
         git clone --branch "$GIT_REVISION" \
           https://github.com/shariq1356/LivePoll.git repo
+
+        # GitHub pushes pin the run to the triggering commit on main.
+        if [ -n "$GIT_COMMIT" ]; then
+          printf '%s\n' "$GIT_COMMIT" | grep -Eq '^[0-9a-f]{40}$'
+          git -C repo merge-base --is-ancestor "$GIT_COMMIT" HEAD
+          git -C repo checkout --detach "$GIT_COMMIT"
+        fi
 
         # Show the checked-out commit and verify both Dockerfiles exist.
         git -C repo log -1 --format='%h %s'
@@ -146,6 +158,19 @@ spec:
         sh tekton/ci/registry-check.sh sign
 
 
+    - name: promote-dev
+      image: docker.io/library/node:24-bookworm
+      workingDir: $(workspaces.source.path)
+      volumeMounts:
+        - name: gitops-ssh
+          mountPath: /gitops-ssh
+          readOnly: true
+      script: |
+        #!/bin/sh
+        set -eu
+        cd repo
+        sh tekton/ci/promote-dev.sh
+
   sidecars:
     - name: mongodb
       image: docker.io/library/mongo:8
@@ -157,6 +182,9 @@ spec:
         db_dir=$(mktemp -d /tmp/livepoll-mongo.XXXXXX)
         exec mongod --bind_ip 127.0.0.1 --port 27017 --dbpath "$db_dir"
   volumes:
+    - name: gitops-ssh
+      secret:
+        secretName: livepoll-gitops-deploy
     - name: registry
       configMap:
         name: livepoll-service-ca
@@ -182,6 +210,9 @@ spec:
     - name: revision
       type: string
       default: main
+    - name: commit-sha
+      type: string
+      default: ""
 
   workspaces:
     - name: source
@@ -193,6 +224,8 @@ spec:
       params:
         - name: revision
           value: $(params.revision)
+        - name: commit-sha
+          value: $(params.commit-sha)
       workspaces:
         - name: source
           workspace: source

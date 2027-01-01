@@ -1,0 +1,85 @@
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: livepoll-github-push
+spec:
+  params:
+    - name: commit-sha
+      value: $(body.after)
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: livepoll-github-push
+spec:
+  params:
+    - name: commit-sha
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: PipelineRun
+      metadata:
+        generateName: livepoll-github-
+        labels:
+          app.kubernetes.io/name: livepoll
+          app.kubernetes.io/component: github-webhook
+      spec:
+        pipelineRef:
+          name: livepoll
+        taskRunTemplate:
+          serviceAccountName: livepoll-ci
+        timeouts:
+          pipeline: 45m
+        params:
+          - name: revision
+            value: main
+          - name: commit-sha
+            value: $(tt.params.commit-sha)
+        workspaces:
+          - name: source
+            emptyDir: {}
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: livepoll-github
+spec:
+  serviceAccountName: pipeline
+  triggers:
+    - name: push-main
+      interceptors:
+        - ref:
+            name: github
+          params:
+            - name: secretRef
+              value:
+                secretName: livepoll-github-webhook
+                secretKey: token
+            - name: eventTypes
+              value: ["push"]
+        - ref:
+            name: cel
+          params:
+            - name: filter
+              value: >-
+                body.ref == 'refs/heads/main' &&
+                body.repository.full_name == 'shariq1356/LivePoll' &&
+                body.deleted == false &&
+                body.after.matches('^[0-9a-f]{40}$')
+      bindings:
+        - ref: livepoll-github-push
+      template:
+        ref: livepoll-github-push
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: livepoll-github-webhook
+spec:
+  to:
+    kind: Service
+    name: el-livepoll-github
+  port:
+    targetPort: http-listener
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
