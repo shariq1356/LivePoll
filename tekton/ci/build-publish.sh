@@ -10,7 +10,7 @@ printf '%s\n' "$sha" | grep -Eq '^[0-9a-f]{40}$'
 config=
 cleanup() {
   if [ -n "$config" ]; then
-    oc delete buildconfig "$config" --ignore-not-found --cascade=orphan
+    oc delete "$config" --ignore-not-found --cascade=orphan
   fi
 }
 trap cleanup EXIT
@@ -47,6 +47,6 @@ EOF
   digest=$(oc get "$build" -o jsonpath='{.status.output.to.imageDigest}')
   printf '%s\n' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
   printf '%s@%s\n' "$repository" "$digest" > "../$component-image"
-  oc delete buildconfig "$config" --cascade=orphan
+  oc delete "$config" --cascade=orphan
   config=
 done
