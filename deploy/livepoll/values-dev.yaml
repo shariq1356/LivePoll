@@ -2,9 +2,9 @@ host: livepoll-sharoq1356-dev.apps.rm3.7wse.p1.openshiftapps.com
 api:
   mongoSecretName: livepoll-mongodb-from-vault
   replicas: 1
-  digest: sha256:1659ef6ab402f97839378112cad8af59b80f4bc78d506c0d0de574bdb73ae4de
+  digest: sha256:577c9584e03e7ca5fcb35127316e75c238d935a321e06327340e24872c71e989
 ui:
   replicas: 1
-  digest: sha256:8c67cdd6f1b5bf03693a2b41fcbd8498ee25d16bd2010e69072dc210c698044b
+  digest: sha256:0bbe051a6be36f08c915a31fa3e6f30b31429520fef071982d9cda3df21c8851
 mongo:
   storage: 1Gi
