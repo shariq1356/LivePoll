@@ -32,6 +32,12 @@ spec:
         test -f repo/server/Dockerfile
         echo "Both Dockerfiles are present"
 
+        # Save only committed files for the binary builds.
+        git -C repo rev-parse HEAD > commit-sha
+        for component in server client; do
+          git -C repo archive --format=tar.gz "HEAD:$component" > "$component.tar.gz"
+        done
+
     - name: test-api
       image: docker.io/library/node:24-bookworm-slim
       workingDir: $(workspaces.source.path)

@@ -5,21 +5,19 @@ oc() { command oc -n "$NAMESPACE" "$@"; }
 
 registry=image-registry.openshift-image-registry.svc:5000
 
-sha=$(git rev-parse HEAD)
+sha=$(cat ../commit-sha)
+printf '%s\n' "$sha" | grep -Eq '^[0-9a-f]{40}$'
 config=
-archive=$(mktemp /tmp/livepoll-build.XXXXXX)
 cleanup() {
   if [ -n "$config" ]; then
     oc delete buildconfig "$config" --ignore-not-found --cascade=orphan
   fi
-  rm -f "$archive"
 }
 trap cleanup EXIT
 
 for component in server client; do
   repository="$registry/$NAMESPACE/livepoll-$component"
-  # Only upload committed files from this component, excluding CI dependencies.
-  git archive --format=tar.gz HEAD:"$component" > "$archive"
+  archive="../$component.tar.gz"
   config=$(oc create -o name -f - <<EOF
 apiVersion: build.openshift.io/v1
 kind: BuildConfig
