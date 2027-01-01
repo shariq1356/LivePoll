@@ -18,6 +18,19 @@ tool_dir=$(mktemp -d /tmp/livepoll-tools.XXXXXX)
 trap 'rm -rf "$tool_dir"' EXIT
 export PATH="$tool_dir:$PATH"
 
+# Use the pod identity and trust the registry's OpenShift service certificate.
+registry=image-registry.openshift-image-registry.svc:5000
+test -s /registry/service-ca.crt
+test -s /var/run/secrets/kubernetes.io/serviceaccount/token
+export DOCKER_CONFIG="$tool_dir/docker"
+mkdir -m 700 "$DOCKER_CONFIG"
+auth=$( { printf 'serviceaccount:'; cat /var/run/secrets/kubernetes.io/serviceaccount/token; } | base64 -w0)
+(umask 077; printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$registry" "$auth" > "$DOCKER_CONFIG/config.json")
+unset auth
+cat /etc/ssl/certs/ca-certificates.crt /registry/service-ca.crt > "$tool_dir/ca-bundle.crt"
+export SSL_CERT_FILE="$tool_dir/ca-bundle.crt"
+
+
 case "$1" in
   scan)
     install_tool https://github.com/aquasecurity/trivy/releases/download/v0.69.3 \

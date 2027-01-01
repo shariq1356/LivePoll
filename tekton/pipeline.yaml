@@ -7,9 +7,6 @@ spec:
     - name: revision
       type: string
 
-    - name: registry-prefix
-      type: string
-
   workspaces:
     - name: source
 
@@ -97,8 +94,6 @@ spec:
       image: quay.io/openshift/origin-cli:4.22
       workingDir: $(workspaces.source.path)
       env:
-        - name: REGISTRY_PREFIX
-          value: $(params.registry-prefix)
         - name: NAMESPACE
           valueFrom:
             fieldRef:
@@ -112,9 +107,6 @@ spec:
     - name: scan-images
       image: docker.io/library/node:24-bookworm
       workingDir: $(workspaces.source.path)
-      env:
-        - name: DOCKER_CONFIG
-          value: /registry
       volumeMounts:
         - name: registry
           mountPath: /registry
@@ -129,8 +121,6 @@ spec:
       image: docker.io/library/node:24-bookworm
       workingDir: $(workspaces.source.path)
       env:
-        - name: DOCKER_CONFIG
-          value: /registry
         - name: COSIGN_PASSWORD
           valueFrom:
             secretKeyRef:
@@ -162,11 +152,11 @@ spec:
         exec mongod --bind_ip 127.0.0.1 --port 27017 --dbpath "$db_dir"
   volumes:
     - name: registry
-      secret:
-        secretName: livepoll-registry
+      configMap:
+        name: livepoll-service-ca
         items:
-          - key: .dockerconfigjson
-            path: config.json
+          - key: service-ca.crt
+            path: service-ca.crt
     - name: signing
       secret:
         secretName: livepoll-cosign
@@ -187,9 +177,6 @@ spec:
       type: string
       default: main
 
-    - name: registry-prefix
-      type: string
-
   workspaces:
     - name: source
 
@@ -200,8 +187,6 @@ spec:
       params:
         - name: revision
           value: $(params.revision)
-        - name: registry-prefix
-          value: $(params.registry-prefix)
       workspaces:
         - name: source
           workspace: source

@@ -3,15 +3,7 @@ set -eu
 
 oc() { command oc -n "$NAMESPACE" "$@"; }
 
-# Restrict interpolated manifest values to a plain Quay organization path.
-case "$REGISTRY_PREFIX" in
-  quay.io/*) ;;
-  *) echo 'Set REGISTRY_PREFIX to quay.io/<organization>' >&2; exit 1 ;;
-esac
-org=${REGISTRY_PREFIX#quay.io/}
-case "$org" in
-  ''|*[!a-z0-9_-]*) echo 'Invalid Quay organization' >&2; exit 1 ;;
-esac
+registry=image-registry.openshift-image-registry.svc:5000
 
 sha=$(git rev-parse HEAD)
 config=
@@ -25,7 +17,7 @@ cleanup() {
 trap cleanup EXIT
 
 for component in server client; do
-  repository="$REGISTRY_PREFIX/livepoll-$component"
+  repository="$registry/$NAMESPACE/livepoll-$component"
   # Only upload committed files from this component, excluding CI dependencies.
   git archive --format=tar.gz HEAD:"$component" > "$archive"
   config=$(oc create -o name -f - <<EOF
@@ -43,10 +35,8 @@ spec:
       dockerfilePath: Dockerfile
   output:
     to:
-      kind: DockerImage
-      name: "$repository:$sha"
-    pushSecret:
-      name: livepoll-registry
+      kind: ImageStreamTag
+      name: "livepoll-$component:$sha"
 EOF
   )
   build=$(oc start-build "${config##*/}" --from-archive="$archive" -o name)
