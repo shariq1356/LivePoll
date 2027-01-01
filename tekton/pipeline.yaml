@@ -70,27 +70,28 @@ spec:
         npm run test:unit
         npm run typecheck
 
-    - name: sonarqube
-      image: docker.io/sonarsource/sonar-scanner-cli:latest
-      workingDir: $(workspaces.source.path)
-      env:
-        - name: SONAR_USER_HOME
-          value: /tmp/livepoll-sonar
-        - name: SONAR_HOST_URL
-          valueFrom:
-            secretKeyRef:
-              name: livepoll-sonar
-              key: url
-        - name: SONAR_TOKEN
-          valueFrom:
-            secretKeyRef:
-              name: livepoll-sonar
-              key: token
-      script: |
-        #!/bin/sh
-        set -eu
-        cd repo
-        sonar-scanner
+    # Optional SonarQube demonstration. Enable with a Sandbox-reachable server.
+    # - name: sonarqube
+    #   image: docker.io/sonarsource/sonar-scanner-cli:latest
+    #   workingDir: $(workspaces.source.path)
+    #   env:
+    #     - name: SONAR_USER_HOME
+    #       value: /tmp/livepoll-sonar
+    #     - name: SONAR_HOST_URL
+    #       valueFrom:
+    #         secretKeyRef:
+    #           name: livepoll-sonar
+    #           key: url
+    #     - name: SONAR_TOKEN
+    #       valueFrom:
+    #         secretKeyRef:
+    #           name: livepoll-sonar
+    #           key: token
+    #   script: |
+    #     #!/bin/sh
+    #     set -eu
+    #     cd repo
+    #     sonar-scanner
 
     - name: build-publish
       image: quay.io/openshift/origin-cli:4.22
