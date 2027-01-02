@@ -27,6 +27,12 @@ sandbox exec vault-0 -- vault status >/dev/null
 sandbox wait --for=condition=Ready secretstore/livepoll-vault --timeout=10s
 sandbox wait --for=condition=Ready externalsecret/livepoll-mongodb-uri --timeout=10s
 
+# A healthy Argo UI alone does not prove the controller can render Git.
+minikube -p minikube kubectl -- --context=minikube wait \
+  --for=condition=Ready node/minikube --timeout=15s
+argo rollout status deployment/argocd-repo-server --timeout=15s
+argo rollout status statefulset/argocd-application-controller --timeout=15s
+
 app=$(argo get application livepoll-dev \
   -o jsonpath='{.spec.source.targetRevision}{" "}{.spec.syncPolicy.automated.enabled}{" "}{.status.sync.status}{" "}{.status.health.status}')
 if [[ $app != 'gitops/dev true Synced Healthy' ]]; then
