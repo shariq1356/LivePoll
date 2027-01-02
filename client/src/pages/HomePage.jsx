@@ -7,7 +7,7 @@ const HomePage = () => {
     <div className="home-page">
       <div className="header">
         <h1>LivePoll</h1>
-        <p>Create real-time polls and get instant feedback</p>
+        <p>Create a poll, share it, and watch votes come in live.</p>
       </div>
       <CreatePoll />
     </div>
